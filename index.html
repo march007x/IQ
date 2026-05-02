@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Deep Neural Arena - Elite IQ Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-surface: #1e293b;
+            --accent: #6366f1;
+            --text-muted: #94a3b8;
+        }
+        body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color: #f1f5f9; overflow-x: hidden; }
+        .glass-card { background: var(--bg-surface); border: 1px solid #334155; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        
+        /* Eye-care input/buttons */
+        .btn-game { transition: all 0.2s; border-radius: 12px; font-weight: 500; }
+        .btn-game:active { transform: scale(0.98); }
+        .option-box { 
+            cursor: pointer; background: #334155; border: 2px solid transparent; border-radius: 16px; 
+            transition: all 0.2s; color: #cbd5e1;
+        }
+        .option-box:hover { background: #3d4e66; border-color: #6366f1; color: #fff; }
+        .option-box.selected { background: #4f46e5; border-color: #818cf8; color: #fff; box-shadow: 0 0 20px rgba(99,102,241,0.3); }
+
+        /* Matrix SVG Styles */
+        .matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #334155; padding: 12px; border-radius: 16px; }
+        .matrix-cell { aspect-ratio: 1; background: #f1f5f9; border-radius: 8px; display: flex; justify-content: center; align-items: center; }
+        
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="p-5 flex justify-between items-center border-b border-slate-800 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-indigo-500 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <i class="fa-solid fa-atom text-white"></i>
+            </div>
+            <span class="font-bold text-lg tracking-tight text-slate-200">NEURAL<span class="text-indigo-400">ARENA</span></span>
+        </div>
+        <div id="timer-box" class="hidden flex items-center gap-3 bg-slate-800 px-5 py-2 rounded-full border border-slate-700">
+            <i class="fa-regular fa-clock text-indigo-400"></i>
+            <span id="timer-display" class="font-mono text-xl font-bold">30:00</span>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <section id="page-start" class="page active w-full max-w-md">
+            <div class="glass-card p-10 text-center">
+                <div class="mb-6 inline-block p-4 bg-indigo-500/10 rounded-full">
+                    <i class="fa-solid fa-shield-halved text-4xl text-indigo-400"></i>
+                </div>
+                <h1 class="text-3xl font-black mb-2">บทประเมินปัญญา</h1>
+                <p class="text-slate-400 text-sm mb-10">30 ข้อคำถาม | 30 นาที | วัด IQ และลักษณะนิสัย</p>
+                
+                <div class="text-left mb-10">
+                    <label class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest block mb-2">Nickname</label>
+                    <input type="text" id="username" placeholder="ระบุชื่อของคุณ..." class="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-4 focus:outline-none focus:border-indigo-500 transition-all text-white">
+                </div>
+
+                <button onclick="startTest()" class="btn-game bg-indigo-600 hover:bg-indigo-500 w-full py-4 text-white font-bold shadow-lg shadow-indigo-900/20">
+                    เข้าสู่สนามทดสอบ <i class="fa-solid fa-bolt-lightning ml-2"></i>
+                </button>
+            </div>
+        </section>
+
+        <section id="page-test" class="page w-full max-w-4xl">
+            <div class="glass-card p-6 md:p-12">
+                <div class="flex justify-between items-center mb-8">
+                    <div>
+                        <span id="q-difficulty" class="px-3 py-1 rounded-md text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Easy</span>
+                        <h2 class="text-3xl font-black mt-2">ข้อที่ <span id="q-current" class="text-indigo-400">1</span> <span class="text-slate-500 text-lg">/ 30</span></h2>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] text-slate-500 font-bold mb-2">PROGRESS</div>
+                        <div class="w-32 md:w-48 h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="question-content" class="min-h-[350px] flex flex-col items-center justify-center">
+                    </div>
+
+                <div class="flex justify-between items-center mt-12 pt-8 border-t border-slate-800">
+                    <button id="btn-prev" onclick="move(-1)" class="text-slate-500 font-bold hover:text-indigo-400 transition-all opacity-0">
+                        <i class="fa-solid fa-arrow-left-long mr-2"></i> ก่อนหน้า
+                    </button>
+                    <button id="btn-next" onclick="move(1)" class="btn-game bg-indigo-600 px-10 py-3 text-white disabled:opacity-30" disabled>
+                        ข้อต่อไป <i class="fa-solid fa-arrow-right-long ml-2"></i>
+                    </button>
+                    <button id="btn-finish" onclick="submitTest()" class="btn-game bg-emerald-600 px-10 py-3 text-white hidden">
+                        ส่งคำตอบและวิเคราะห์ <i class="fa-solid fa-flask-vial ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-result" class="page w-full max-w-4xl">
+            <div class="glass-card p-10 md:p-16 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-emerald-500 to-purple-500"></div>
+                
+                <div class="text-center mb-12">
+                    <p class="text-indigo-400 font-bold text-sm tracking-widest uppercase mb-2">Test Report</p>
+                    <h2 id="res-name" class="text-5xl font-black text-white mb-2 tracking-tight">PLAYER</h2>
+                    <p class="text-slate-500">วิเคราะห์อัจฉริยภาพและบุคลิกภาพเชิงลึก</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                    <div class="bg-slate-800/40 p-8 rounded-3xl border border-slate-700 text-center">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase mb-4">IQ Estimation</div>
+                        <div id="res-iq" class="text-6xl font-black text-indigo-400">--</div>
+                    </div>
+                    <div class="bg-slate-800/40 p-8 rounded-3xl border border-slate-700 text-center">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase mb-4">Personality Trait</div>
+                        <div id="res-trait" class="text-lg font-bold text-emerald-400">--</div>
+                    </div>
+                    <div class="bg-slate-800/40 p-8 rounded-3xl border border-slate-700 text-center">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase mb-4">Core Aptitude</div>
+                        <div id="res-apt" class="text-lg font-bold text-purple-400">--</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/60 p-8 rounded-3xl border border-slate-800 mb-10 leading-relaxed">
+                    <h3 class="font-bold text-slate-200 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-brain text-indigo-500"></i> บทวิเคราะห์นิสัยและความถนัด
+                    </h3>
+                    <p id="res-desc" class="text-slate-400 italic"></p>
+                </div>
+
+                <button onclick="location.reload()" class="btn-game bg-slate-700 text-white px-8 py-3 w-full md:w-auto mx-auto block">เริ่มการทดสอบใหม่</button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 🖼 Assets Builder ---
+        const svg = {
+            wrap: (c) => `<div class="matrix-grid">${c}</div>`,
+            box: (i) => `<div class="matrix-cell">${i||''}</div>`,
+            q: () => `<div class="matrix-cell bg-indigo-100 text-indigo-600 font-black text-2xl">?</div>`,
+            draw: (type, color="#1e293b", r=0) => {
+                const s = {
+                    c: `<circle cx="25" cy="25" r="15" fill="${color}" />`,
+                    s: `<rect x="10" y="10" width="30" height="30" fill="${color}" />`,
+                    t: `<polygon points="25,8 42,38 8,38" fill="${color}" />`,
+                    h: `<rect x="5" y="22" width="40" height="6" fill="${color}" />`,
+                    v: `<rect x="22" y="5" width="6" height="40" fill="${color}" />`
+                };
+                return `<svg width="50" height="50" style="transform:rotate(${r}deg)">${s[type]}</svg>`;
+            }
+        };
+
+        // --- 📝 30 Hand-Crafted Unique Questions ---
+        const questions = [
+            // EASY (7: 5 Logic/Math, 2 Phil)
+            { type: 'logic', lvl: 'Easy', w: 1, text: "3, 6, 9, 12, ... ตัวต่อไปคืออะไร?", opts: ["13", "14", "15", "16"], ans: 2 },
+            { type: 'visual', lvl: 'Easy', w: 1, content: svg.wrap(svg.box(svg.draw('c'))+svg.box(svg.draw('c'))+svg.box(svg.draw('c'))+svg.box(svg.draw('s'))+svg.box(svg.draw('s'))+svg.box(svg.draw('s'))+svg.box(svg.draw('t'))+svg.box(svg.draw('t'))+svg.q()), opts: [svg.draw('c'), svg.draw('t'), svg.draw('s'), svg.draw('v')], ans: 1 },
+            { type: 'logic', lvl: 'Easy', w: 1, text: "หากสลับอักษร 'L-E-P-H-A-N-T' จะได้ชื่อสัตว์ตัวไหน?", opts: ["สิงโต", "ช้าง", "เสือ", "ม้า"], ans: 1 },
+            { type: 'math', lvl: 'Easy', w: 1, text: "มีถุงเท้า 10 คู่ในลิ้นชัก คุณต้องหยิบกี่ข้างเพื่อให้แน่ใจว่าจะได้สีเดียวกัน 1 คู่?", opts: ["2 ข้าง", "3 ข้าง", "11 ข้าง", "20 ข้าง"], ans: 1 },
+            { type: 'visual', lvl: 'Easy', w: 1, content: svg.wrap(svg.box(svg.draw('v'))+svg.box(svg.draw('h'))+svg.box(svg.draw('v'))+svg.box(svg.draw('h'))+svg.box(svg.draw('v'))+svg.box(svg.draw('h'))+svg.box(svg.draw('v'))+svg.box(svg.draw('h'))+svg.q()), opts: [svg.draw('v'), svg.draw('h'), svg.draw('c'), svg.draw('t')], ans: 0 },
+            { type: 'phil', lvl: 'Easy', w: 2, text: "ความสุขที่เกิดจากการหลอกตัวเอง กับความทุกข์ที่เกิดจากความจริง คุณเลือกอะไร?", opts: ["ความสุข (Hedonism)", "ความจริง (Stoicism)"], trait: 'truth-seeker' },
+            { type: 'phil', lvl: 'Easy', w: 2, text: "คุณให้ความสำคัญกับอะไรมากกว่ากัน ระหว่าง 'ความตั้งใจ' กับ 'ผลลัพธ์'?", opts: ["ความตั้งใจ", "ผลลัพธ์"], trait: 'utilitarian' },
+
+            // MEDIUM (11: 7 Logic/Math, 4 Phil)
+            { type: 'math', lvl: 'Medium', w: 3, text: "1, 1, 2, 3, 5, 8, 13, ... ตัวต่อไปคืออะไร?", opts: ["20", "21", "22", "23"], ans: 1 },
+            { type: 'logic', lvl: 'Medium', w: 3, text: "หากคุณวิ่งแข่งแล้วแซงคนที่เป็นที่ 2 คุณจะเป็นที่เท่าไหร่?", opts: ["ที่ 1", "ที่ 2", "ที่ 3", "ที่ท้ายสุด"], ans: 1 },
+            { type: 'visual', lvl: 'Medium', w: 3, content: svg.wrap(svg.box(svg.draw('c','#6366f1'))+svg.box(svg.draw('c','#6366f1'))+svg.box(svg.draw('c'))+svg.box(svg.draw('s','#6366f1'))+svg.box(svg.draw('s','#6366f1'))+svg.box(svg.draw('s'))+svg.box(svg.draw('t','#6366f1'))+svg.box(svg.draw('t','#6366f1'))+svg.q()), opts: [svg.draw('t'), svg.draw('t','#6366f1'), svg.draw('c'), svg.draw('s')], ans: 0 },
+            { type: 'math', lvl: 'Medium', w: 3, text: "ไม้เบสบอลและลูกบอลราคารวมกัน 110 บาท ไม้เบสบอลแพงกว่าลูกบอล 100 บาท ลูกบอลราคากี่บาท?", opts: ["5 บาท", "10 บาท", "15 บาท", "55 บาท"], ans: 0 },
+            { type: 'logic', lvl: 'Medium', w: 3, text: "ถ้านาฬิกาบอกเวลา 03:15 น. เข็มสั้นกับเข็มยาวทำมุมกันกี่องศา?", opts: ["0°", "7.5°", "15°", "22.5°"], ans: 1 },
+            { type: 'visual', lvl: 'Medium', w: 3, content: "🧩 รูปแบบ: (วงกลม->สามเหลี่ยม), (สี่เหลี่ยม->ห้าเหลี่ยม), (หกเหลี่ยม->...?)", opts: ["เจ็ดเหลี่ยม", "แปดเหลี่ยม", "วงกลม", "กากบาท"], ans: 0 },
+            { type: 'math', lvl: 'Medium', w: 3, text: "ตัวเลขที่หายไปในอนุกรม: 2, 5, 11, 23, ...", opts: ["45", "46", "47", "48"], ans: 2 },
+            { type: 'phil', lvl: 'Medium', w: 4, text: "หากคนส่วนใหญ่ได้รับประโยชน์จากการทรมานคนเพียงคนเดียว ระบบนี้ยุติธรรมหรือไม่?", opts: ["ยุติธรรม (ประโยชน์นิยม)", "ไม่ยุติธรรม (มนุษยธรรม)"], trait: 'moralist' },
+            { type: 'phil', lvl: 'Medium', w: 4, text: "เราควรมีสิทธิที่จะ 'ลืม' อดีตที่เลวร้ายของตัวเองแบบถาวรหรือไม่?", opts: ["ควรมีสิทธิ", "ไม่ควรมี (อดีตคือตัวเรา)"], trait: 'existential' },
+            { type: 'phil', lvl: 'Medium', w: 4, text: "ความรู้ที่ทำให้เราเศร้า กับความไม่รู้ที่ทำให้เรายิ้มได้ อะไรดีกว่ากัน?", opts: ["ความรู้", "ความไม่รู้"], trait: 'rational' },
+            { type: 'phil', lvl: 'Medium', w: 4, text: "ถ้าหุ่นยนต์เลียนแบบมนุษย์ได้ทุกอย่างรวมถึงความรู้สึก เราควรให้สิทธิหุ่นยนต์ไหม?", opts: ["ควรให้", "ไม่ควรให้"], trait: 'future-thinker' },
+
+            // HARD (12: 8 Logic/Math, 4 Phil)
+            { type: 'logic', lvl: 'Hard', w: 5, text: "มังกรทั้งหมดพ่นไฟได้ สิ่งที่พ่นไฟได้ต้องมีปีก สรุปได้ว่ามังกรมีปีกหรือไม่?", opts: ["มีแน่นอน", "อาจไม่มี", "ไม่มี", "ข้อมูลไม่พอ"], ans: 0 },
+            { type: 'math', lvl: 'Hard', w: 5, text: "จำนวนเฉพาะที่อยู่ถัดจาก 19 คืออะไร?", opts: ["21", "23", "27", "29"], ans: 1 },
+            { type: 'visual', lvl: 'Hard', w: 5, content: svg.wrap(svg.box(svg.draw('v', '#000', 0))+svg.box(svg.draw('v', '#000', 45))+svg.box(svg.draw('v', '#000', 90))+svg.box(svg.draw('h', '#000', 0))+svg.box(svg.draw('h', '#000', 45))+svg.box(svg.draw('h', '#000', 90))+svg.box(svg.draw('t', '#000', 0))+svg.box(svg.draw('t', '#000', 45))+svg.q()), opts: [svg.draw('t', '#000', 90), svg.draw('t', '#000', 135), svg.draw('s'), svg.draw('c')], ans: 0 },
+            { type: 'math', lvl: 'Hard', w: 5, text: "ถ้า 2 + 3 = 10, 8 + 4 = 96, 7 + 2 = 63 แล้ว 6 + 5 = ?", opts: ["11", "30", "66", "55"], ans: 2 },
+            { type: 'logic', lvl: 'Hard', w: 5, text: "เกาะที่มีคนโกหกตลอดกับพูดจริงตลอด นาย A บอก 'B โกหก' นาย B บอก 'เราทั้งคู่พูดจริง' ใครพูดจริง?", opts: ["A", "B", "ทั้งคู่โกหก", "ไม่มี"], ans: 0 },
+            { type: 'math', lvl: 'Hard', w: 5, text: "ความน่าจะเป็นที่ทอยลูกเต๋า 2 ลูกแล้วได้แต้มรวมเป็น 7 คือเท่าใด?", opts: ["1/6", "1/12", "1/36", "6/36"], ans: 0 },
+            { type: 'logic', lvl: 'Hard', w: 5, text: "หากวัว 5 ตัว กินหญ้า 5 ไร่ หมดใน 5 วัน วัว 10 ตัว จะกินหญ้า 10 ไร่ หมดในกี่วัน?", opts: ["5 วัน", "10 วัน", "2.5 วัน", "50 วัน"], ans: 0 },
+            { type: 'visual', lvl: 'Hard', w: 5, content: "🌀 รูปแบบ: 2, 3, 5, 8, 13, 21... ต่อไปคือ?", opts: ["34", "35", "36", "37"], ans: 0 },
+            { type: 'phil', lvl: 'Hard', w: 6, text: "หากคุณสามารถลบความจำที่เจ็บปวดได้ คุณจะเลือกเก็บมันไว้เป็นบทเรียน หรือลบมันเพื่อความสุข?", opts: ["เก็บไว้", "ลบทิ้ง"], trait: 'stoic' },
+            { type: 'phil', lvl: 'Hard', w: 6, text: "ความยุติธรรมคือ 'ผลประโยชน์ของคนหมู่มาก' หรือ 'สิทธิของปัจเจก'?", opts: ["ผลประโยชน์รวม", "สิทธิส่วนตัว"], trait: 'individualist' },
+            { type: 'phil', lvl: 'Hard', w: 6, text: "เรามี 'เจตจำนงเสรี' (Free Will) จริงๆ หรือชีวิตถูกกำหนดไว้แล้วด้วยชีววิทยา?", opts: ["มีเจตจำนงเสรี", "ถูกกำหนดไว้แล้ว"], trait: 'philosopher' },
+            { type: 'phil', lvl: 'Hard', w: 6, text: "หากคุณต้องเลือกทางที่เลวน้อยที่สุด (The Lesser Evil) คุณจะรู้สึกผิดหรือไม่?", opts: ["รู้สึกผิด", "ไม่รู้สึกผิด (เพราะทำดีที่สุดแล้ว)"], trait: 'pragmatist' }
+        ];
+
+        // --- ⚙️ Engine ---
+        let cur = 0, answers = new Array(30).fill(null), time = 30 * 60, timer;
+
+        function startTest() {
+            if(!document.getElementById('username').value) return alert("กรุณาระบุชื่อของคุณ");
+            document.getElementById('page-start').classList.remove('active');
+            document.getElementById('page-test').classList.add('active');
+            document.getElementById('timer-box').classList.remove('hidden');
+            startTimer(); render();
+        }
+
+        function startTimer() {
+            timer = setInterval(() => {
+                time--; let m=Math.floor(time/60), s=time%60;
+                document.getElementById('timer-display').innerText = `${m}:${s<10?'0'+s:s}`;
+                if(time<=0) submitTest();
+            }, 1000);
+        }
+
+        function render() {
+            const q = questions[cur];
+            document.getElementById('q-current').innerText = cur + 1;
+            document.getElementById('q-difficulty').innerText = q.lvl;
+            document.getElementById('progress-bar').style.width = `${((cur+1)/30)*100}%`;
+            
+            let html = q.type==='visual' ? `<div class="mb-10 scale-125">${q.content}</div>` : `<div class="text-2xl font-bold text-center mb-10 px-6 leading-relaxed">${q.text}</div>`;
+            html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl">`;
+            q.opts.forEach((opt, i) => {
+                const sel = answers[cur] === i ? 'selected' : '';
+                html += `<div onclick="select(${i})" class="option-box ${sel} p-5 flex items-center gap-4">
+                    <div class="w-8 h-8 rounded-full bg-slate-900/50 flex items-center justify-center text-xs font-bold text-indigo-400 border border-slate-700">${String.fromCharCode(65+i)}</div>
+                    <div class="text-sm font-medium">${opt}</div>
+                </div>`;
+            });
+            html += `</div>`;
+            document.getElementById('question-content').innerHTML = html;
+
+            document.getElementById('btn-prev').style.opacity = cur>0 ? '1' : '0';
+            document.getElementById('btn-next').classList.toggle('hidden', cur === 29);
+            document.getElementById('btn-finish').classList.toggle('hidden', cur < 29);
+            document.getElementById('btn-next').disabled = answers[cur] === null;
+        }
+
+        window.select = (i) => { answers[cur] = i; render(); };
+        window.move = (d) => { cur += d; render(); };
+
+        function submitTest() {
+            clearInterval(timer);
+            let score=0, maxW=0, traitMap = {};
+            questions.forEach((q, i) => {
+                maxW += q.w;
+                if(q.type!=='phil' && answers[i]===q.ans) score += q.w;
+                if(q.type==='phil') traitMap[q.trait] = answers[i];
+            });
+
+            const iq = Math.min(160, Math.max(70, Math.round(90 + (score/(maxW-30)) * 70)));
+            const trait = iq > 125 ? "The Visionary" : iq > 105 ? "The Analyst" : "The Pragmatist";
+            const apt = score > 40 ? "Abstract Logic" : "Systematic Processing";
+            
+            document.getElementById('res-name').innerText = document.getElementById('username').value;
+            document.getElementById('res-iq').innerText = iq;
+            document.getElementById('res-trait').innerText = trait;
+            document.getElementById('res-apt').innerText = apt;
+            document.getElementById('res-desc').innerText = `จากการประเมิน คุณมีไอคิวประมาณ ${iq} ซึ่งโดดเด่นในด้าน ${apt} ด้านนิสัยคุณเป็นคนแบบ '${trait}' ที่ให้ความสำคัญกับ ${traitMap['rational']===0?'ความรู้ความจริง':'ความสงบทางใจ'} และมีแนวโน้มตัดสินใจแบบ ${traitMap['utilitarian']===0?'เน้นเจตนา':'เน้นผลลัพธ์'} เป็นหลัก`;
+
+            document.getElementById('page-test').classList.remove('active');
+            document.getElementById('page-result').classList.add('active');
+            document.getElementById('timer-box').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
